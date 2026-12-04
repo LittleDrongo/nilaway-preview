@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/drongo/nilaway-preview/engine/internal/proto"
+	"github.com/littledrongo/nilaway-preview/engine/internal/proto"
 )
 
 var updateGolden = flag.Bool("update", false, "rewrite testdata/golden.json")

@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/drongo/nilaway-preview/engine/internal/proto"
+	"github.com/littledrongo/nilaway-preview/engine/internal/proto"
 )
 
 // NilAway reports a finding as a header line followed by the nil flow, one step per line:

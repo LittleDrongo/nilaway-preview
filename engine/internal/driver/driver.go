@@ -17,9 +17,9 @@ import (
 	"golang.org/x/tools/go/analysis/checker"
 	"golang.org/x/tools/go/packages"
 
-	"github.com/drongo/nilaway-preview/engine/internal/convert"
-	"github.com/drongo/nilaway-preview/engine/internal/proto"
-	"github.com/drongo/nilaway-preview/engine/internal/version"
+	"github.com/littledrongo/nilaway-preview/engine/internal/convert"
+	"github.com/littledrongo/nilaway-preview/engine/internal/proto"
+	"github.com/littledrongo/nilaway-preview/engine/internal/version"
 )
 
 // Options configures one analysis run.

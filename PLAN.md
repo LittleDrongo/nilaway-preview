@@ -50,6 +50,7 @@ VS Code (TS)  ──NDJSON/stdin-stdout──▶  nilawayd (Go)  ──library�
 │  ├─ internal/driver/      # packages.Load + checker.Analyze
 │  ├─ internal/convert/     # analysis.Diagnostic → DTO, range, flow
 │  ├─ internal/proto/       # NDJSON-протокол
+│  ├─ internal/server/      # цикл serve: отмена, таймаут, версии
 │  └─ testdata/             # фикстуры + golden JSON
 └─ extension/               # TS-расширение
    ├─ src/extension.ts      # активация, команды, настройки
@@ -61,24 +62,33 @@ VS Code (TS)  ──NDJSON/stdin-stdout──▶  nilawayd (Go)  ──library�
 
 ## Протокол v1
 
+Одна JSON-строка на запрос, одна на ответ, логи — только в stderr.
+
 ```jsonc
 // запрос
-{"id":1,"op":"analyze","root":"C:/proj","dirs":["./pkg/foo"],"includePkgs":["example.com/proj"]}
+{"id":1,"op":"analyze","dir":"C:/proj","patterns":["./..."],
+ "includePkgs":["example.com/proj"],"excludePkgs":[],"excludeTests":false}
 // ответ
 {"id":1,"ok":true,
- "meta":{"engine":"0.1.0","nilaway":"v0.0.0-...","durationMs":1234},
+ "meta":{"engine":"0.1.0","nilaway":"v0.0.0-...","protocol":1,
+         "loadMs":95,"analyzeMs":1,"module":"example.com/proj"},
  "diagnostics":[{"file":"C:/proj/a.go",
-                 "range":{"sl":10,"sc":4,"el":10,"ec":12},
+                 "range":{"start":{"line":10,"char":4},"end":{"line":10,"char":12}},
                  "severity":"warning",
                  "message":"Potential nil panic detected...",
-                 "flow":[{"file":"C:/proj/a.go","line":3,"col":7,"text":"unassigned variable `p`"}],
+                 "flow":[{"file":"C:/proj/a.go","range":{"start":{"line":3,"char":7},...},
+                          "text":"unassigned variable `p`"}],
                  "raw":"полный текст сообщения"}]}
 // ошибка
-{"id":1,"ok":false,"error":{"code":"load","message":"..."}}
+{"id":1,"ok":false,"error":{"code":"canceled","message":"..."}}
 ```
 
-Служебные команды: `nilawayd version --json`, `nilawayd analyze --dir <dir> --json`
-(отладка без расширения).
+Операции: `analyze` (по умолчанию), `version`. Коды ошибок: `parse`, `analyze`,
+`canceled`, `timeout`, `unknown-op`.
+
+Семантика: запросы выполняются по одному; новый запрос отменяет текущий (ответ с кодом
+`canceled`), таймаут на запрос — 120 с (`--timeout`). Отладочные команды без сервера:
+`nilawayd version --json`, `nilawayd analyze --dir <dir> --json`.
 
 ## Этапы
 

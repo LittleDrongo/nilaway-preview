@@ -6,13 +6,16 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"log"
 	"os"
 	"runtime"
 	"strings"
+	"time"
 
-	"github.com/drongo/nilaway-preview/engine/internal/driver"
-	"github.com/drongo/nilaway-preview/engine/internal/proto"
-	"github.com/drongo/nilaway-preview/engine/internal/version"
+	"github.com/littledrongo/nilaway-preview/engine/internal/driver"
+	"github.com/littledrongo/nilaway-preview/engine/internal/proto"
+	"github.com/littledrongo/nilaway-preview/engine/internal/server"
+	"github.com/littledrongo/nilaway-preview/engine/internal/version"
 )
 
 func main() {
@@ -99,8 +102,31 @@ func cmdVersion(args []string) int {
 }
 
 func cmdServe(args []string) int {
-	fmt.Fprintln(os.Stderr, "nilawayd: serve is not implemented yet")
-	return 3
+	fs := flag.NewFlagSet("serve", flag.ExitOnError)
+	timeout := fs.Duration("timeout", 120*time.Second, "per-request analysis timeout")
+	_ = fs.Parse(args)
+
+	logger := log.New(os.Stderr, "nilawayd: ", log.LstdFlags|log.Lmicroseconds)
+	srv := &server.Server{
+		In:      os.Stdin,
+		Out:     os.Stdout,
+		Log:     logger,
+		Timeout: *timeout,
+		Analyze: func(ctx context.Context, req proto.AnalyzeRequest) (*driver.Result, error) {
+			return driver.Run(ctx, driver.Options{
+				Dir:          req.Dir,
+				Patterns:     req.Patterns,
+				IncludePkgs:  req.IncludePkgs,
+				ExcludePkgs:  req.ExcludePkgs,
+				ExcludeTests: req.ExcludeTests,
+			})
+		},
+	}
+	if err := srv.Run(context.Background()); err != nil {
+		logger.Printf("serve: %v", err)
+		return 1
+	}
+	return 0
 }
 
 func splitList(s string) []string {

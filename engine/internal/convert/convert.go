@@ -12,7 +12,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/packages"
 
-	"github.com/drongo/nilaway-preview/engine/internal/proto"
+	"github.com/littledrongo/nilaway-preview/engine/internal/proto"
 )
 
 // cwd is the directory NilAway makes its file names relative to.
