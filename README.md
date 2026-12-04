@@ -1,25 +1,30 @@
 # NilAway Preview
 
-Расширение VS Code для [NilAway](https://github.com/uber-go/nilaway): подсветка мест
-потенциального nil-разыменования, путь nil от источника до разыменования и подавление
-в один клик.
+VS Code extension showing [NilAway](https://github.com/uber-go/nilaway) findings with nil-flow
+explanations.
 
-Плагин не содержит собственных правил анализа — он запускает NilAway (в закреплённой версии)
-и показывает результат в редакторе.
+- `extension/` — TypeScript UI (diagnostics, flow view, suppression)
+- `engine/` — Go daemon `nilawayd` embedding a pinned NilAway version
 
-## Статус
+## Status
 
-В разработке. План работ — [PLAN.md](PLAN.md), чек-лист — [CHECKLIST.md](CHECKLIST.md).
+M3–M5 implemented, not yet verified in a live VS Code. See [CHECKLIST.md](CHECKLIST.md).
 
-## Устройство
+## Build and test
 
-- `engine/` — Go-бинарник `nilawayd`, вшивает NilAway как библиотеку, отдаёт диагностики по
-  NDJSON-протоколу.
-- `extension/` — TypeScript-расширение: запускает движок, публикует диагностики, рисует flow.
+```shell
+cd engine && go build ./cmd/nilawayd && go test ./...
+cd extension && npm install && npm run build && npm test
+```
 
-Требования: Go 1.27+ (сборка движка), Node 22+ (сборка расширения).
+Install the engine: `go install github.com/littledrongo/nilaway-preview/engine/cmd/nilawayd@latest`.
 
-## Лицензия
+## Docs
 
-Код расширения — MIT. NilAway распространяется под Apache 2.0; при сборке бинарника
-прикладывается его NOTICE.
+- [PLAN.md](PLAN.md) — design and milestones
+- [CHECKLIST.md](CHECKLIST.md) — progress
+- [docs/manual-test.md](docs/manual-test.md) — VS Code checklist
+
+## License
+
+Extension code is MIT. NilAway is Apache 2.0.
