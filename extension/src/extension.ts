@@ -18,6 +18,7 @@ import {
   runGoInstall,
 } from "./engineLocator";
 import { FlowNode, FlowProvider } from "./flow";
+import { findGoMod } from "./modules";
 import { PROTOCOL_VERSION, Diagnostic as EngineDiagnostic } from "./protocol";
 import { isNewer } from "./versions";
 import { SuppressProvider } from "./suppress";
@@ -191,12 +192,26 @@ function onEngineExit(code: number | null): void {
   }, 1000 * restartAttempts);
 }
 
-function patternsFor(document: vscode.TextDocument, folder: vscode.WorkspaceFolder): string[] {
-  const relative = path.relative(folder.uri.fsPath, path.dirname(document.uri.fsPath));
+function patternsFor(root: string, filePath: string): string[] {
+  const relative = path.relative(root, path.dirname(filePath));
   if (relative.length === 0 || relative.startsWith("..")) {
     return ["./..."];
   }
   return [`./${relative.split(path.sep).join("/")}`];
+}
+
+/** moduleRoots returns the go.mod directories to analyze for a workspace folder. */
+async function moduleRoots(folder: vscode.WorkspaceFolder): Promise<string[]> {
+  const root = findGoMod(folder.uri.fsPath);
+  if (root) {
+    return [root];
+  }
+  const found = await vscode.workspace.findFiles(
+    new vscode.RelativePattern(folder, "**/go.mod"),
+    "**/{node_modules,vendor,.git,testdata}/**",
+    25,
+  );
+  return [...new Set(found.map((uri) => path.dirname(uri.fsPath)))];
 }
 
 function scheduleAnalysis(document: vscode.TextDocument): void {
@@ -204,15 +219,20 @@ function scheduleAnalysis(document: vscode.TextDocument): void {
   if (!config.enable || !config.runOnSave) {
     return;
   }
-  const folder = vscode.workspace.getWorkspaceFolder(document.uri);
-  if (!folder) {
+  if (!vscode.workspace.getWorkspaceFolder(document.uri)) {
+    return;
+  }
+  const root = findGoMod(path.dirname(document.uri.fsPath));
+  if (!root) {
+    setStatus("$(warning) NilAway: no go.mod");
+    log(`skipped ${document.uri.fsPath}: no go.mod in this folder or its parents`);
     return;
   }
   if (debounceTimer) {
     clearTimeout(debounceTimer);
   }
   debounceTimer = setTimeout(() => {
-    void analyzeFolder(folder, patternsFor(document, folder));
+    void analyzeModule(root, patternsFor(root, document.uri.fsPath));
   }, config.debounceMs);
 }
 
@@ -222,8 +242,17 @@ async function analyzeWorkspace(): Promise<void> {
     void vscode.window.showInformationMessage("NilAway: open a folder with a Go module first.");
     return;
   }
+  let analyzed = 0;
   for (const folder of folders) {
-    await analyzeFolder(folder, ["./..."]);
+    for (const root of await moduleRoots(folder)) {
+      await analyzeModule(root, ["./..."]);
+      analyzed += 1;
+    }
+  }
+  if (analyzed === 0) {
+    setStatus("$(warning) NilAway: no Go module");
+    log("no go.mod found in this workspace");
+    void vscode.window.showInformationMessage("NilAway: no go.mod found in this workspace.");
   }
 }
 
@@ -233,14 +262,15 @@ async function analyzeActiveEditor(): Promise<void> {
     void vscode.window.showInformationMessage("NilAway: the active file is not a Go file.");
     return;
   }
-  const folder = vscode.workspace.getWorkspaceFolder(editor.document.uri);
-  if (!folder) {
+  const root = findGoMod(path.dirname(editor.document.uri.fsPath));
+  if (!root) {
+    void vscode.window.showInformationMessage("NilAway: no go.mod found for this file.");
     return;
   }
-  await analyzeFolder(folder, patternsFor(editor.document, folder));
+  await analyzeModule(root, patternsFor(root, editor.document.uri.fsPath));
 }
 
-async function analyzeFolder(folder: vscode.WorkspaceFolder, patterns: string[]): Promise<void> {
+async function analyzeModule(root: string, patterns: string[]): Promise<void> {
   const config = settings();
   if (!config.enable) {
     return;
@@ -253,7 +283,7 @@ async function analyzeFolder(folder: vscode.WorkspaceFolder, patterns: string[])
   setStatus("$(sync~spin) NilAway: analyzing…");
   try {
     const response = await engine.analyze({
-      dir: folder.uri.fsPath,
+      dir: root,
       patterns,
       includePkgs: config.includePkgs.length > 0 ? config.includePkgs : undefined,
     });
@@ -261,6 +291,11 @@ async function analyzeFolder(folder: vscode.WorkspaceFolder, patterns: string[])
     if (!response.ok) {
       if (response.error?.code === "canceled") {
         // A newer save superseded this run; the newer one owns the status bar.
+        return;
+      }
+      if (response.error?.message?.includes("cannot find main module")) {
+        setStatus("$(warning) NilAway: no Go module");
+        log(`analysis skipped for ${root}: no go.mod`);
         return;
       }
       setStatus("$(error) NilAway");
@@ -271,7 +306,7 @@ async function analyzeFolder(folder: vscode.WorkspaceFolder, patterns: string[])
 
     restartAttempts = 0;
     const diagnostics = response.diagnostics ?? [];
-    byFolder.set(folder.uri.fsPath, diagnostics);
+    byFolder.set(root, diagnostics);
     republish();
 
     const loadErrors = response.meta?.loadErrors ?? [];
@@ -289,7 +324,7 @@ async function analyzeFolder(folder: vscode.WorkspaceFolder, patterns: string[])
       );
     }
     log(
-      `analyzed ${folder.name} (${patterns.join(", ")}): ${diagnostics.length} findings, ` +
+      `analyzed ${path.basename(root)} (${patterns.join(", ")}): ${diagnostics.length} findings, ` +
         `load ${response.meta?.loadMs ?? 0} ms, analysis ${response.meta?.analyzeMs ?? 0} ms`,
     );
   } catch (error) {

@@ -17,6 +17,11 @@ go install github.com/littledrongo/nilaway-preview/engine/cmd/nilawayd@latest
 go install go.uber.org/nilaway/cmd/nilaway@latest
 ```
 
+## Modules
+
+The nearest `go.mod` decides the analysis root; folders without one are skipped. Workspace
+analysis also finds nested modules (up to 25, excluding `testdata`, `vendor`, `.git`).
+
 ## Settings
 
 | Setting | Default | Meaning |
