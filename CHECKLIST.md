@@ -59,8 +59,9 @@
 
 ## M6. Упаковка
 
-- [ ] `vsce package` без бинарника внутри
-- [ ] тег `engine/vX.Y.Z` и проверка `go install ...engine/cmd/nilawayd@engine/vX.Y.Z`
-- [ ] README пользователя (установка, настройки, ограничения)
-- [ ] CI: сборка + тесты + VSIX
-- [ ] установка на чистой машине проверена
+- [x] `vsce package` без бинарника внутри (`nilaway-preview-0.1.0.vsix`, 13 файлов)
+- [x] тег `engine/v0.1.0` и проверка `go install ...engine/cmd/nilawayd@v0.1.0`
+- [x] README пользователя (корневой и extension, по-английски)
+- [x] CI: движок (`go vet`, `go test`) и расширение (`npm ci`, build, test, VSIX)
+- [ ] прогон CI зелёный
+- [ ] установка VSIX в VS Code
