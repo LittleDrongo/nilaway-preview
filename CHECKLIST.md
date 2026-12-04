@@ -63,5 +63,5 @@
 - [x] тег `engine/v0.1.0` и проверка `go install ...engine/cmd/nilawayd@v0.1.0`
 - [x] README пользователя (корневой и extension, по-английски)
 - [x] CI: движок (`go vet`, `go test`) и расширение (`npm ci`, build, test, VSIX)
-- [ ] прогон CI зелёный
+- [x] прогон CI зелёный (engine и extension, run 47389031604)
 - [ ] установка VSIX в VS Code
