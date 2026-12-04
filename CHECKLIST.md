@@ -72,5 +72,5 @@
 - [x] иконка `extension/icon.png` (256×256)
 - [x] `repository`, `homepage`, `bugs` в манифесте
 - [x] VSIX не хранится в репозитории (`.gitignore`)
-- [ ] создать publisher `littledrongo` на marketplace.visualstudio.com
+- [x] publisher `Drongo` (существующий аккаунт)
 - [ ] `npx vsce publish` (нужен PAT)

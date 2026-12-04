@@ -3,7 +3,7 @@
   "displayName": "NilAway Preview",
   "description": "NilAway diagnostics with nil-flow explanations, right in VS Code",
   "version": "0.4.0",
-  "publisher": "littledrongo",
+  "publisher": "Drongo",
   "license": "MIT",
   "icon": "icon.png",
   "repository": {
