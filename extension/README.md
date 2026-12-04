@@ -1,4 +1,4 @@
-# NilAway Preview
+# NilAway Flow
 
 NilAway finds potential nil panics; this extension shows them where they happen.
 

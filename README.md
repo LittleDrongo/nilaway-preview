@@ -7,7 +7,7 @@ nil flow, and a flow view.
 
 ## Install
 
-Marketplace: **NilAway Preview** — `Drongo.nilaway-preview-plugin`. Or install a VSIX.
+Marketplace: **NilAway Flow** — `Drongo.nilaway-preview-plugin`. Or install a VSIX.
 
 On first run the extension installs `nilawayd` and the `nilaway` CLI with `go install`.
 
