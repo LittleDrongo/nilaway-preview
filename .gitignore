@@ -1,0 +1,19 @@
+# Node / extension
+node_modules/
+extension/dist/
+extension/out/
+*.vsix
+
+# Go / engine
+engine/bin/
+engine/nilawayd
+engine/nilawayd.exe
+*.test
+*.prof
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode-test/
+*.log
