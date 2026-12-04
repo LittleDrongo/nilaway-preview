@@ -2,6 +2,8 @@
 
 NilAway finds potential nil panics; this extension shows them where they happen.
 
+![NilAway findings in the Problems panel](https://raw.githubusercontent.com/LittleDrongo/nilaway-preview/main/docs/images/preview.png)
+
 - underlines the dereference and attaches the nil flow as related information
 - "NilAway Flow" view explains how the value reaches the crash
 - quick fix for `//nolint:nilaway`

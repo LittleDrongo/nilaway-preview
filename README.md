@@ -3,6 +3,8 @@
 [NilAway](https://github.com/uber-go/nilaway) findings in VS Code: underlined dereference,
 nil flow, and a flow view.
 
+![NilAway findings in the Problems panel](docs/images/preview.png)
+
 ## Install
 
 Marketplace: **NilAway Preview** (`littledrongo`). Or install a VSIX.
