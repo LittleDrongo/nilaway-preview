@@ -57,6 +57,16 @@ async function goBinDirectories(): Promise<string[]> {
   return dirs;
 }
 
+/** hasGo reports whether a working Go toolchain is on PATH. */
+export async function hasGo(): Promise<boolean> {
+  try {
+    await execFileAsync("go", ["version"], { timeout: 5000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** findEngine looks for the binary in the order: setting, storage, PATH, GOBIN, GOPATH/bin. */
 export async function findEngine(configured: string, storageBin: string): Promise<string | undefined> {
   const name = binaryName();

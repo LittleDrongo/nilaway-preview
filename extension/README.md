@@ -20,6 +20,7 @@ Or run `NilAway: Install Engine`. Then save a Go file, or run `NilAway: Analyze 
 | `nilaway.runOnSave` | `true` | Analyze the saved file's package |
 | `nilaway.debounceMs` | `500` | Delay after save |
 | `nilaway.enginePath` | `""` | Path to `nilawayd` |
+| `nilaway.engineAutoInstall` | `always` | `go install` on first activation: `always`, `prompt`, `never` |
 | `nilaway.includePkgs` | `[]` | Package prefixes; empty = module path |
 | `nilaway.severity` | `warning` | Severity of findings |
 

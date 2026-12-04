@@ -3,7 +3,7 @@ import * as vscode from "vscode";
 
 import { publishDiagnostics, severityFromSetting } from "./diagnostics";
 import { EngineClient } from "./engine";
-import { findEngine, installEngine } from "./engineLocator";
+import { findEngine, hasGo, installEngine } from "./engineLocator";
 import { FlowNode, FlowProvider } from "./flow";
 import { PROTOCOL_VERSION, Diagnostic as EngineDiagnostic } from "./protocol";
 import { SuppressProvider } from "./suppress";
@@ -13,6 +13,7 @@ interface Settings {
   runOnSave: boolean;
   debounceMs: number;
   enginePath: string;
+  engineAutoInstall: string;
   includePkgs: string[];
   severity: string;
 }
@@ -27,6 +28,7 @@ let client: EngineClient | undefined;
 let debounceTimer: NodeJS.Timeout | undefined;
 let restartTimer: NodeJS.Timeout | undefined;
 let restartAttempts = 0;
+let installing: Promise<boolean> | undefined;
 
 /** Latest findings per workspace folder, so a restart can republish them. */
 const byFolder = new Map<string, EngineDiagnostic[]>();
@@ -89,6 +91,7 @@ function settings(): Settings {
     runOnSave: config.get<boolean>("runOnSave", true),
     debounceMs: config.get<number>("debounceMs", 500),
     enginePath: config.get<string>("enginePath", ""),
+    engineAutoInstall: config.get<string>("engineAutoInstall", "always"),
     includePkgs: config.get<string[]>("includePkgs", []),
     severity: config.get<string>("severity", "warning"),
   };
@@ -122,17 +125,8 @@ async function ensureClient(): Promise<EngineClient | undefined> {
 
   const binary = await findEngine(settings().enginePath, extensionContext.globalStorageUri.fsPath);
   if (!binary) {
-    const choice = await vscode.window.showWarningMessage(
-      "nilawayd is not installed. Install it with `go install`, or set nilaway.enginePath.",
-      "Install",
-      "Open Settings",
-    );
-    if (choice === "Install") {
-      if (await install()) {
-        return ensureClient();
-      }
-    } else if (choice === "Open Settings") {
-      await vscode.commands.executeCommand("workbench.action.openSettings", "nilaway.enginePath");
+    if (await ensureEngineInstalled()) {
+      return ensureClient();
     }
     return undefined;
   }
@@ -331,7 +325,16 @@ async function restartEngine(reanalyze: boolean): Promise<void> {
 }
 
 /** install runs `go install` and checks that the binary can be found afterwards. */
-async function install(): Promise<boolean> {
+function install(): Promise<boolean> {
+  if (!installing) {
+    installing = doInstall().finally(() => {
+      installing = undefined;
+    });
+  }
+  return installing;
+}
+
+async function doInstall(): Promise<boolean> {
   try {
     await vscode.window.withProgress(
       { location: vscode.ProgressLocation.Notification, title: "NilAway: installing the engine with go install", cancellable: false },
@@ -350,6 +353,34 @@ async function install(): Promise<boolean> {
   }
   log(`installed engine: ${binary}`);
   return true;
+}
+
+/** ensureEngineInstalled installs the engine according to nilaway.engineAutoInstall. */
+async function ensureEngineInstalled(): Promise<boolean> {
+  const mode = settings().engineAutoInstall;
+  if (mode === "never") {
+    void vscode.window.showErrorMessage(
+      "nilawayd is missing. Run `go install github.com/littledrongo/nilaway-preview/engine/cmd/nilawayd@latest` or set nilaway.enginePath.",
+    );
+    return false;
+  }
+  if (!(await hasGo())) {
+    void vscode.window.showErrorMessage(
+      "Go toolchain not found on PATH: nilawayd is built with `go install`. Install Go or set nilaway.enginePath.",
+    );
+    return false;
+  }
+  if (mode === "prompt") {
+    const choice = await vscode.window.showInformationMessage(
+      "NilAway: install the engine with `go install`?",
+      "Install",
+      "Not now",
+    );
+    if (choice !== "Install") {
+      return false;
+    }
+  }
+  return install();
 }
 
 /** installAndAnalyze is the command entry point: install, then restart on the fresh binary. */
