@@ -17,7 +17,8 @@ cd engine && go build ./cmd/nilawayd && go test ./...
 cd extension && npm install && npm run build && npm test
 ```
 
-Install the engine: `go install github.com/littledrongo/nilaway-preview/engine/cmd/nilawayd@latest`.
+Install the engine: `go install github.com/littledrongo/nilaway-preview/engine/cmd/nilawayd@latest`
+(the extension does this itself on first activation, together with the `nilaway` CLI).
 
 ## Docs
 

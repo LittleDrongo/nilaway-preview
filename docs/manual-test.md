@@ -13,7 +13,7 @@
 
 ## Анализ
 
-- [ ] Открыть модуль `engine/testdata`, сохранить файл — через ~0.5 с появляются подчёркивания
+- [x] Открыть модуль `engine/testdata`, сохранить файл — через ~0.5 с появляются подчёркивания
       в `simple/simple.go`, `iface/iface.go`, `crosspkg/consumer/consumer.go`.
 - [ ] Hover по подчёркиванию показывает сообщение и шаги flow.
 - [ ] `Go to` по related information переходит к источнику nil.

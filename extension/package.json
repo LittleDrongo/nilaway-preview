@@ -2,7 +2,7 @@
   "name": "nilaway-preview",
   "displayName": "NilAway Preview",
   "description": "NilAway diagnostics with nil-flow explanations, right in VS Code",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "littledrongo",
   "license": "MIT",
   "repository": {
@@ -21,6 +21,7 @@
       { "command": "nilaway.explain", "title": "NilAway: Explain Potential Nil Dereference" },
       { "command": "nilaway.restartEngine", "title": "NilAway: Restart Engine" },
       { "command": "nilaway.installEngine", "title": "NilAway: Install Engine (go install)" },
+      { "command": "nilaway.checkUpdates", "title": "NilAway: Check for Updates" },
       { "command": "nilaway.showOutput", "title": "NilAway: Show Output" }
     ],
     "views": {
@@ -81,7 +82,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --experimental-test-isolation=none dist/test/decoder.test.js dist/test/mapping.test.js dist/test/engineLocator.test.js",
+    "test": "node --test --experimental-test-isolation=none dist/test/decoder.test.js dist/test/mapping.test.js dist/test/engineLocator.test.js dist/test/versions.test.js",
     "package": "vsce package --no-dependencies"
   },
   "devDependencies": {

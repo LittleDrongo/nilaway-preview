@@ -3,9 +3,23 @@ import * as vscode from "vscode";
 
 import { publishDiagnostics, severityFromSetting } from "./diagnostics";
 import { EngineClient } from "./engine";
-import { findEngine, hasGo, installEngine } from "./engineLocator";
+import {
+  ENGINE_MODULE,
+  ENGINE_PACKAGE,
+  NILAWAY_MODULE,
+  NILAWAY_PACKAGE,
+  findEngine,
+  findNilaway,
+  hasGo,
+  installEngine,
+  installNilaway,
+  latestModuleVersion,
+  moduleVersion,
+  runGoInstall,
+} from "./engineLocator";
 import { FlowNode, FlowProvider } from "./flow";
 import { PROTOCOL_VERSION, Diagnostic as EngineDiagnostic } from "./protocol";
+import { isNewer } from "./versions";
 import { SuppressProvider } from "./suppress";
 
 interface Settings {
@@ -58,6 +72,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("nilaway.explain", () => explain()),
     vscode.commands.registerCommand("nilaway.restartEngine", () => restartEngine(true)),
     vscode.commands.registerCommand("nilaway.installEngine", () => installAndAnalyze()),
+    vscode.commands.registerCommand("nilaway.checkUpdates", () => checkForUpdates(true)),
     vscode.commands.registerCommand("nilaway.showOutput", () => output.show()),
     vscode.workspace.onDidSaveTextDocument((document) => {
       if (document.languageId === "go") {
@@ -151,6 +166,8 @@ async function ensureClient(): Promise<EngineClient | undefined> {
       return undefined;
     }
     log(`engine ${version.meta.engine}, nilaway ${version.meta.nilaway}, ${version.meta.goVersion ?? "?"}`);
+    void ensureNilawayCli(version.meta.nilaway ?? "");
+    void checkForUpdates(false);
   } catch (error) {
     engine.stop();
     void vscode.window.showErrorMessage(`nilawayd did not start: ${detail(error)}`);
@@ -388,6 +405,103 @@ async function installAndAnalyze(): Promise<void> {
   if (!(await install())) {
     return;
   }
+  client?.stop();
+  client = undefined;
+  await analyzeWorkspace();
+}
+
+/** ensureNilawayCli installs the standalone nilaway CLI once, matching the engine's version. */
+async function ensureNilawayCli(version: string): Promise<void> {
+  if (await findNilaway(extensionContext.globalStorageUri.fsPath)) {
+    return;
+  }
+  if (!(await hasGo())) {
+    return;
+  }
+  try {
+    await vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Notification, title: "NilAway: installing the nilaway CLI", cancellable: false },
+      async () => {
+        await installNilaway(version, log);
+      },
+    );
+  } catch (error) {
+    log(`nilaway CLI install failed: ${detail(error)}`);
+  }
+}
+
+const UPDATE_INTERVAL_MS = 24 * 60 * 60 * 1000;
+
+interface PendingUpdate {
+  label: string;
+  spec: string;
+}
+
+/** checkForUpdates compares installed binaries with the latest module versions. */
+async function checkForUpdates(force: boolean): Promise<void> {
+  if (!(await hasGo())) {
+    return;
+  }
+  const last = extensionContext.globalState.get<number>("nilaway.updateCheckedAt", 0);
+  if (!force && Date.now() - last < UPDATE_INTERVAL_MS) {
+    return;
+  }
+  await extensionContext.globalState.update("nilaway.updateCheckedAt", Date.now());
+
+  const storage = extensionContext.globalStorageUri.fsPath;
+  const updates: PendingUpdate[] = [];
+
+  const engine = await findEngine(settings().enginePath, storage);
+  if (engine) {
+    const current = await moduleVersion(engine);
+    const latest = await latestModuleVersion(ENGINE_MODULE);
+    if (current && latest && isNewer(latest, current)) {
+      updates.push({ label: `nilawayd ${current} → ${latest}`, spec: `${ENGINE_PACKAGE}@${latest}` });
+    }
+  }
+
+  const nilaway = await findNilaway(storage);
+  if (nilaway) {
+    const current = await moduleVersion(nilaway);
+    const latest = await latestModuleVersion(NILAWAY_MODULE);
+    if (current && latest && isNewer(latest, current)) {
+      updates.push({ label: `nilaway ${current} → ${latest}`, spec: `${NILAWAY_PACKAGE}@${latest}` });
+    }
+  }
+
+  if (updates.length === 0) {
+    if (force) {
+      void vscode.window.showInformationMessage("NilAway: everything is up to date.");
+    }
+    return;
+  }
+
+  const choice = await vscode.window.showInformationMessage(
+    `NilAway: update available — ${updates.map((update) => update.label).join(", ")}.`,
+    "Update",
+    "Later",
+  );
+  if (choice !== "Update") {
+    return;
+  }
+  await applyUpdates(updates);
+}
+
+async function applyUpdates(updates: PendingUpdate[]): Promise<void> {
+  try {
+    await vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Notification, title: "NilAway: updating", cancellable: false },
+      async () => {
+        for (const update of updates) {
+          await runGoInstall(update.spec, log);
+        }
+      },
+    );
+  } catch (error) {
+    void vscode.window.showErrorMessage(`NilAway update failed: ${detail(error)}`);
+    return;
+  }
+  log(`updated: ${updates.map((update) => update.label).join(", ")}`);
   client?.stop();
   client = undefined;
   await analyzeWorkspace();

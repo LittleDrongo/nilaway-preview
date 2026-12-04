@@ -18,6 +18,7 @@ func guarded(cond bool) int {
 	if cond {
 		p = &T{}
 	}
+
 	if p == nil {
 		return 0
 	}
