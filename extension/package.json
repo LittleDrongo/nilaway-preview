@@ -1,0 +1,83 @@
+{
+  "name": "nilaway-preview",
+  "displayName": "NilAway Preview",
+  "description": "NilAway diagnostics with nil-flow explanations, right in VS Code",
+  "version": "0.1.0",
+  "publisher": "littledrongo",
+  "license": "MIT",
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Linters"],
+  "keywords": ["go", "golang", "nil", "nilaway", "lint"],
+  "activationEvents": ["onLanguage:go"],
+  "main": "./dist/src/extension.js",
+  "contributes": {
+    "commands": [
+      { "command": "nilaway.analyzeWorkspace", "title": "NilAway: Analyze Workspace" },
+      { "command": "nilaway.analyzeFile", "title": "NilAway: Analyze Current File's Package" },
+      { "command": "nilaway.explain", "title": "NilAway: Explain Potential Nil Dereference" },
+      { "command": "nilaway.restartEngine", "title": "NilAway: Restart Engine" },
+      { "command": "nilaway.installEngine", "title": "NilAway: Install Engine (go install)" },
+      { "command": "nilaway.showOutput", "title": "NilAway: Show Output" }
+    ],
+    "views": {
+      "explorer": [
+        { "id": "nilaway.flow", "name": "NilAway Flow" }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        { "command": "nilaway.analyzeWorkspace", "when": "view == nilaway.flow", "group": "navigation" },
+        { "command": "nilaway.explain", "when": "view == nilaway.flow", "group": "navigation" }
+      ]
+    },
+    "configuration": {
+      "title": "NilAway",
+      "properties": {
+        "nilaway.enable": {
+          "type": "boolean",
+          "default": true,
+          "description": "Run NilAway on save."
+        },
+        "nilaway.runOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Analyze the saved file's package automatically."
+        },
+        "nilaway.debounceMs": {
+          "type": "number",
+          "default": 500,
+          "description": "Delay between a save and the analysis run."
+        },
+        "nilaway.enginePath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the nilawayd binary. Empty means: look in the extension storage, PATH, GOBIN and GOPATH/bin."
+        },
+        "nilaway.includePkgs": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "description": "Package prefixes to analyze. Empty means the module path is used."
+        },
+        "nilaway.severity": {
+          "type": "string",
+          "enum": ["error", "warning", "information", "hint"],
+          "default": "warning",
+          "description": "Severity of NilAway findings."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --experimental-test-isolation=none dist/test/decoder.test.js dist/test/mapping.test.js dist/test/engineLocator.test.js",
+    "package": "vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^3.2.0",
+    "typescript": "^5.7.0"
+  }
+}

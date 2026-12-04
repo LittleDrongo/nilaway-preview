@@ -1,0 +1,361 @@
+import * as path from "node:path";
+import * as vscode from "vscode";
+
+import { publishDiagnostics, severityFromSetting } from "./diagnostics";
+import { EngineClient } from "./engine";
+import { findEngine, installEngine } from "./engineLocator";
+import { FlowNode, FlowProvider } from "./flow";
+import { PROTOCOL_VERSION, Diagnostic as EngineDiagnostic } from "./protocol";
+import { SuppressProvider } from "./suppress";
+
+interface Settings {
+  enable: boolean;
+  runOnSave: boolean;
+  debounceMs: number;
+  enginePath: string;
+  includePkgs: string[];
+  severity: string;
+}
+
+let extensionContext: vscode.ExtensionContext;
+let output: vscode.OutputChannel;
+let status: vscode.StatusBarItem;
+let collection: vscode.DiagnosticCollection;
+let flow: FlowProvider;
+let flowView: vscode.TreeView<FlowNode>;
+let client: EngineClient | undefined;
+let debounceTimer: NodeJS.Timeout | undefined;
+let restartTimer: NodeJS.Timeout | undefined;
+let restartAttempts = 0;
+
+/** Latest findings per workspace folder, so a restart can republish them. */
+const byFolder = new Map<string, EngineDiagnostic[]>();
+
+export function activate(context: vscode.ExtensionContext): void {
+  extensionContext = context;
+  output = vscode.window.createOutputChannel("NilAway");
+  status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 20);
+  status.command = "nilaway.analyzeWorkspace";
+  status.text = "$(shield) NilAway";
+  status.tooltip = "NilAway: analyze workspace";
+  status.show();
+  collection = vscode.languages.createDiagnosticCollection("nilaway");
+  flow = new FlowProvider();
+  flowView = vscode.window.createTreeView("nilaway.flow", { treeDataProvider: flow });
+
+  context.subscriptions.push(
+    output,
+    status,
+    collection,
+    flowView,
+    vscode.languages.registerCodeActionsProvider({ language: "go" }, new SuppressProvider(), {
+      providedCodeActionKinds: SuppressProvider.providedCodeActionKinds,
+    }),
+    vscode.commands.registerCommand("nilaway.analyzeWorkspace", () => analyzeWorkspace()),
+    vscode.commands.registerCommand("nilaway.analyzeFile", () => analyzeActiveEditor()),
+    vscode.commands.registerCommand("nilaway.explain", () => explain()),
+    vscode.commands.registerCommand("nilaway.restartEngine", () => restartEngine(true)),
+    vscode.commands.registerCommand("nilaway.installEngine", () => installAndAnalyze()),
+    vscode.commands.registerCommand("nilaway.showOutput", () => output.show()),
+    vscode.workspace.onDidSaveTextDocument((document) => {
+      if (document.languageId === "go") {
+        scheduleAnalysis(document);
+      }
+    }),
+    vscode.window.onDidChangeActiveTextEditor(() => flow.refresh()),
+    vscode.workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration("nilaway")) {
+        void restartEngine(settings().enable);
+      }
+    }),
+    { dispose: () => client?.stop() },
+  );
+
+  log("NilAway Preview activated");
+  if (settings().enable && (vscode.workspace.workspaceFolders ?? []).length > 0) {
+    void analyzeWorkspace();
+  }
+}
+
+export function deactivate(): void {
+  client?.stop();
+  client = undefined;
+}
+
+function settings(): Settings {
+  const config = vscode.workspace.getConfiguration("nilaway");
+  return {
+    enable: config.get<boolean>("enable", true),
+    runOnSave: config.get<boolean>("runOnSave", true),
+    debounceMs: config.get<number>("debounceMs", 500),
+    enginePath: config.get<string>("enginePath", ""),
+    includePkgs: config.get<string[]>("includePkgs", []),
+    severity: config.get<string>("severity", "warning"),
+  };
+}
+
+function log(line: string): void {
+  output.appendLine(line);
+}
+
+function detail(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function setStatus(text: string, tooltip?: string): void {
+  status.text = text;
+  status.tooltip = tooltip ?? "NilAway: analyze workspace";
+}
+
+function totalFindings(): number {
+  let total = 0;
+  for (const diagnostics of byFolder.values()) {
+    total += diagnostics.length;
+  }
+  return total;
+}
+
+async function ensureClient(): Promise<EngineClient | undefined> {
+  if (client?.running) {
+    return client;
+  }
+
+  const binary = await findEngine(settings().enginePath, extensionContext.globalStorageUri.fsPath);
+  if (!binary) {
+    const choice = await vscode.window.showWarningMessage(
+      "nilawayd is not installed. Install it with `go install`, or set nilaway.enginePath.",
+      "Install",
+      "Open Settings",
+    );
+    if (choice === "Install") {
+      if (await install()) {
+        return ensureClient();
+      }
+    } else if (choice === "Open Settings") {
+      await vscode.commands.executeCommand("workbench.action.openSettings", "nilaway.enginePath");
+    }
+    return undefined;
+  }
+
+  log(`using engine: ${binary}`);
+  const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? process.cwd();
+  const engine = new EngineClient({
+    binaryPath: binary,
+    cwd,
+    log,
+    onExit: (code) => onEngineExit(code),
+  });
+
+  try {
+    engine.start();
+    const version = await engine.version();
+    if (!version.ok || version.meta?.protocol !== PROTOCOL_VERSION) {
+      engine.stop();
+      void vscode.window.showErrorMessage(
+        `NilAway engine speaks protocol ${version.meta?.protocol ?? "?"}, the extension expects ${PROTOCOL_VERSION}. Update nilawayd or the extension.`,
+      );
+      return undefined;
+    }
+    log(`engine ${version.meta.engine}, nilaway ${version.meta.nilaway}, ${version.meta.goVersion ?? "?"}`);
+  } catch (error) {
+    engine.stop();
+    void vscode.window.showErrorMessage(`nilawayd did not start: ${detail(error)}`);
+    return undefined;
+  }
+
+  client = engine;
+  return engine;
+}
+
+function onEngineExit(code: number | null): void {
+  client = undefined;
+  log(`engine exited with code ${code}`);
+  setStatus("$(error) NilAway: engine stopped");
+  if (restartAttempts >= 3) {
+    return;
+  }
+  restartAttempts += 1;
+  restartTimer = setTimeout(() => {
+    void analyzeWorkspace();
+  }, 1000 * restartAttempts);
+}
+
+function patternsFor(document: vscode.TextDocument, folder: vscode.WorkspaceFolder): string[] {
+  const relative = path.relative(folder.uri.fsPath, path.dirname(document.uri.fsPath));
+  if (relative.length === 0 || relative.startsWith("..")) {
+    return ["./..."];
+  }
+  return [`./${relative.split(path.sep).join("/")}`];
+}
+
+function scheduleAnalysis(document: vscode.TextDocument): void {
+  const config = settings();
+  if (!config.enable || !config.runOnSave) {
+    return;
+  }
+  const folder = vscode.workspace.getWorkspaceFolder(document.uri);
+  if (!folder) {
+    return;
+  }
+  if (debounceTimer) {
+    clearTimeout(debounceTimer);
+  }
+  debounceTimer = setTimeout(() => {
+    void analyzeFolder(folder, patternsFor(document, folder));
+  }, config.debounceMs);
+}
+
+async function analyzeWorkspace(): Promise<void> {
+  const folders = vscode.workspace.workspaceFolders ?? [];
+  if (folders.length === 0) {
+    void vscode.window.showInformationMessage("NilAway: open a folder with a Go module first.");
+    return;
+  }
+  for (const folder of folders) {
+    await analyzeFolder(folder, ["./..."]);
+  }
+}
+
+async function analyzeActiveEditor(): Promise<void> {
+  const editor = vscode.window.activeTextEditor;
+  if (!editor || editor.document.languageId !== "go") {
+    void vscode.window.showInformationMessage("NilAway: the active file is not a Go file.");
+    return;
+  }
+  const folder = vscode.workspace.getWorkspaceFolder(editor.document.uri);
+  if (!folder) {
+    return;
+  }
+  await analyzeFolder(folder, patternsFor(editor.document, folder));
+}
+
+async function analyzeFolder(folder: vscode.WorkspaceFolder, patterns: string[]): Promise<void> {
+  const config = settings();
+  if (!config.enable) {
+    return;
+  }
+  const engine = await ensureClient();
+  if (!engine) {
+    return;
+  }
+
+  setStatus("$(sync~spin) NilAway: analyzing…");
+  try {
+    const response = await engine.analyze({
+      dir: folder.uri.fsPath,
+      patterns,
+      includePkgs: config.includePkgs.length > 0 ? config.includePkgs : undefined,
+    });
+
+    if (!response.ok) {
+      setStatus("$(error) NilAway");
+      log(`analysis failed (${response.error?.code}): ${response.error?.message}`);
+      if (response.error?.code !== "canceled") {
+        void vscode.window.showErrorMessage(`NilAway: ${response.error?.message ?? "analysis failed"}`);
+      }
+      return;
+    }
+
+    restartAttempts = 0;
+    const diagnostics = response.diagnostics ?? [];
+    byFolder.set(folder.uri.fsPath, diagnostics);
+    republish();
+
+    const loadErrors = response.meta?.loadErrors ?? [];
+    if (loadErrors.length > 0) {
+      log(`package load problems (${loadErrors.length}):`);
+      for (const line of loadErrors.slice(0, 20)) {
+        log(`  ${line}`);
+      }
+      setStatus("$(warning) NilAway: packages do not compile", `${loadErrors.length} load errors, see output`);
+    } else {
+      const total = totalFindings();
+      setStatus(
+        total > 0 ? `$(shield) NilAway: ${total}` : "$(shield) NilAway: clean",
+        `load ${response.meta?.loadMs ?? 0} ms, analysis ${response.meta?.analyzeMs ?? 0} ms`,
+      );
+    }
+    log(
+      `analyzed ${folder.name} (${patterns.join(", ")}): ${diagnostics.length} findings, ` +
+        `load ${response.meta?.loadMs ?? 0} ms, analysis ${response.meta?.analyzeMs ?? 0} ms`,
+    );
+  } catch (error) {
+    setStatus("$(error) NilAway");
+    log(`analyze error: ${detail(error)}`);
+  }
+}
+
+function republish(): void {
+  const all: EngineDiagnostic[] = [];
+  for (const diagnostics of byFolder.values()) {
+    all.push(...diagnostics);
+  }
+  publishDiagnostics(collection, all, severityFromSetting(settings().severity));
+  flow.set(all);
+}
+
+async function explain(): Promise<void> {
+  const editor = vscode.window.activeTextEditor;
+  const findings = flow.findingsFor(editor?.document.uri);
+  if (findings.length === 0) {
+    void vscode.window.showInformationMessage("NilAway: no findings in this file.");
+    return;
+  }
+  const picked = await vscode.window.showQuickPick(
+    findings.map((diagnostic, index) => ({
+      label: diagnostic.message,
+      description: `line ${diagnostic.range.start.line + 1}`,
+      index,
+    })),
+    { placeHolder: "NilAway: pick a finding to see its nil flow" },
+  );
+  if (!picked) {
+    return;
+  }
+  const node: FlowNode = { kind: "finding", diagnostic: findings[picked.index] };
+  await flowView.reveal(node, { select: true, focus: true, expand: true });
+}
+
+async function restartEngine(reanalyze: boolean): Promise<void> {
+  if (restartTimer) {
+    clearTimeout(restartTimer);
+    restartTimer = undefined;
+  }
+  client?.stop();
+  client = undefined;
+  if (reanalyze) {
+    await analyzeWorkspace();
+  }
+}
+
+/** install runs `go install` and checks that the binary can be found afterwards. */
+async function install(): Promise<boolean> {
+  try {
+    await vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Notification, title: "NilAway: installing the engine with go install", cancellable: false },
+      async () => {
+        await installEngine(log);
+      },
+    );
+  } catch (error) {
+    void vscode.window.showErrorMessage(`go install failed: ${detail(error)}`);
+    return false;
+  }
+  const binary = await findEngine(settings().enginePath, extensionContext.globalStorageUri.fsPath);
+  if (!binary) {
+    void vscode.window.showErrorMessage("The engine was installed but could not be found. Check GOBIN/GOPATH or set nilaway.enginePath.");
+    return false;
+  }
+  log(`installed engine: ${binary}`);
+  return true;
+}
+
+/** installAndAnalyze is the command entry point: install, then restart on the fresh binary. */
+async function installAndAnalyze(): Promise<void> {
+  if (!(await install())) {
+    return;
+  }
+  client?.stop();
+  client = undefined;
+  await analyzeWorkspace();
+}

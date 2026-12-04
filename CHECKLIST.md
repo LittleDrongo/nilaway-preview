@@ -30,30 +30,32 @@
 
 ## M3. Расширение MVP
 
-- [ ] манифест `package.json`, сборка esbuild
-- [ ] `client`: spawn, запрос/ответ, отмена, рестарт
-- [ ] запуск по сохранению (debounce 500 мс) и по команде
-- [ ] `DiagnosticCollection` и `relatedInformation`
-- [ ] статус-бар и output channel
-- [ ] настройки: путь к движку, `includePkgs`, запуск по сохранению
-- [ ] установка движка через `go install` (поиск `go`, GOBIN/GOPATH, прогресс)
-- [ ] проверка на фикстуре: подчёркивание, hover с flow, переход по related
+- [x] манифест `package.json`, сборка через `tsc` (esbuild недоступен в песочнице)
+- [x] `client`: spawn, запрос/ответ по `id`, таймаут, рестарт
+- [x] запуск по сохранению (debounce 500 мс) и по команде
+- [x] `DiagnosticCollection` и `relatedInformation`
+- [x] статус-бар и output channel
+- [x] настройки: путь к движку, `includePkgs`, запуск по сохранению, severity
+- [x] установка движка через `go install` (поиск `go`, GOBIN/GOPATH, прогресс)
+- [x] VSIX собирается (`nilaway-preview-0.1.0.vsix`)
+- [ ] проверка в живом VS Code (docs/manual-test.md) — за пользователем
 
 ## M4. Flow UX
 
-- [ ] TreeView «Nil flow»
-- [ ] команда `nilaway.explain`
-- [ ] CodeAction «Suppress with //nilaway:ignore»
-- [ ] фильтрация подавленных в движке
+- [x] TreeView «Nil flow»
+- [x] команда `nilaway.explain`
+- [x] CodeAction «Suppress with //nolint:nilaway»
+- [x] фильтрация подавленных — делает сам NilAway, подтверждено golden-тестом (`suppressed/`)
 
 ## M5. Надёжность
 
-- [ ] handshake версии протокола при старте
-- [ ] рестарт движка при падении
-- [ ] отмена устаревших запросов
-- [ ] multi-root: анализ по папке воркспейса
-- [ ] понятные сообщения при ошибках загрузки пакетов
-- [ ] ручной чек-лист сценариев пройден
+- [x] handshake версии протокола при старте
+- [x] рестарт движка при падении (до 3 попыток с нарастающей паузой)
+- [x] отмена устаревших запросов (сервер отменяет, клиент игнорирует `canceled`)
+- [x] multi-root: анализ по папке воркспейса
+- [x] понятные сообщения при ошибках загрузки пакетов
+- [x] чек-лист сценариев написан: docs/manual-test.md
+- [ ] сценарии прогнаны в VS Code
 
 ## M6. Упаковка
 
