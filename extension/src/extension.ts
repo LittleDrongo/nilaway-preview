@@ -248,11 +248,13 @@ async function analyzeFolder(folder: vscode.WorkspaceFolder, patterns: string[])
     });
 
     if (!response.ok) {
+      if (response.error?.code === "canceled") {
+        // A newer save superseded this run; the newer one owns the status bar.
+        return;
+      }
       setStatus("$(error) NilAway");
       log(`analysis failed (${response.error?.code}): ${response.error?.message}`);
-      if (response.error?.code !== "canceled") {
-        void vscode.window.showErrorMessage(`NilAway: ${response.error?.message ?? "analysis failed"}`);
-      }
+      void vscode.window.showErrorMessage(`NilAway: ${response.error?.message ?? "analysis failed"}`);
       return;
     }
 
