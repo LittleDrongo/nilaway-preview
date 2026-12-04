@@ -11,15 +11,15 @@
 
 ## M1. Движок: анализ
 
-- [ ] `engine/go.mod`: пин `nilaway v0.0.0-20261202182446-ebc0be1f5d12`, `x/tools`
-- [ ] `cmd/nilawayd`: подкоманды `analyze`, `serve`, `version`
-- [ ] `internal/driver`: `packages.Load(LoadAllSyntax)` + `checker.Analyze`
-- [ ] флаги `config.Analyzer`: `include-pkgs`, `group-error-messages=false`, `print-full-file-path=true`
-- [ ] `internal/convert`: DTO и range из AST (fallback — точка)
-- [ ] `internal/convert`: парсер flow (шаги `file:line:col`) + fallback на сырой текст
-- [ ] `testdata/`: модуль с 6–7 кейсами (простой nil, межпакетный, FP-пример, подавленный, поле структуры, интерфейс)
-- [ ] golden JSON и `go test`
-- [ ] замер latency: фикстура и реальный репозиторий, цифры записаны
+- [x] `engine/go.mod`: пин `nilaway v0.0.0-20261202182446-ebc0be1f5d12`, `x/tools`
+- [x] `cmd/nilawayd`: подкоманды `analyze` и `version` (`serve` — в M2)
+- [x] `internal/driver`: `packages.Load(LoadAllSyntax)` + `checker.Analyze`
+- [x] флаги `config.Analyzer`: `include-pkgs`, `group-error-messages=false`, `print-full-file-path=true`, `pretty-print=false`
+- [x] `internal/convert`: DTO и range из AST (наименьший не-листовой узел, fallback — точка)
+- [x] `internal/convert`: парсер flow (шаги `file:line:col`) + fallback на сырой текст
+- [x] `testdata/`: модуль с 7 кейсами (простой nil, межпакетный, структура, интерфейс, подавленный, чистый)
+- [x] golden JSON и `go test`
+- [x] замер latency: фикстура, `x/mod`, `nilaway`, сам движок; цифры в PLAN.md
 
 ## M2. Движок: сервер
 
@@ -36,6 +36,7 @@
 - [ ] `DiagnosticCollection` и `relatedInformation`
 - [ ] статус-бар и output channel
 - [ ] настройки: путь к движку, `includePkgs`, запуск по сохранению
+- [ ] установка движка через `go install` (поиск `go`, GOBIN/GOPATH, прогресс)
 - [ ] проверка на фикстуре: подчёркивание, hover с flow, переход по related
 
 ## M4. Flow UX
@@ -56,8 +57,8 @@
 
 ## M6. Упаковка
 
-- [ ] `vsce package`
-- [ ] сборка движка под win32-x64 / darwin-arm64 / linux-x64
+- [ ] `vsce package` без бинарника внутри
+- [ ] тег `engine/vX.Y.Z` и проверка `go install ...engine/cmd/nilawayd@engine/vX.Y.Z`
 - [ ] README пользователя (установка, настройки, ограничения)
 - [ ] CI: сборка + тесты + VSIX
 - [ ] установка на чистой машине проверена

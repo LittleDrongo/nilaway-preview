@@ -1,0 +1,109 @@
+[
+  {
+    "file": "crosspkg/consumer/consumer.go",
+    "range": {
+      "start": {
+        "line": 6,
+        "char": 8
+      },
+      "end": {
+        "line": 6,
+        "char": 20
+      }
+    },
+    "severity": "warning",
+    "message": "Potential nil panic detected. Observed nil flow from source to dereference point:",
+    "flow": [
+      {
+        "file": "crosspkg/producer/producer.go",
+        "range": {
+          "start": {
+            "line": 6,
+            "char": 23
+          },
+          "end": {
+            "line": 6,
+            "char": 23
+          }
+        },
+        "text": "literal `nil` returned from `New()` in position 0"
+      },
+      {
+        "file": "crosspkg/consumer/consumer.go",
+        "range": {
+          "start": {
+            "line": 6,
+            "char": 8
+          },
+          "end": {
+            "line": 6,
+            "char": 8
+          }
+        },
+        "text": "result 0 of `New()` accessed field `Value`"
+      }
+    ]
+  },
+  {
+    "file": "iface/iface.go",
+    "range": {
+      "start": {
+        "line": 8,
+        "char": 8
+      },
+      "end": {
+        "line": 8,
+        "char": 11
+      }
+    },
+    "severity": "warning",
+    "message": "Potential nil panic detected. Observed nil flow from source to dereference point:",
+    "flow": [
+      {
+        "file": "iface/iface.go",
+        "range": {
+          "start": {
+            "line": 8,
+            "char": 8
+          },
+          "end": {
+            "line": 8,
+            "char": 8
+          }
+        },
+        "text": "unassigned variable `i` called `M()`"
+      }
+    ]
+  },
+  {
+    "file": "simple/simple.go",
+    "range": {
+      "start": {
+        "line": 11,
+        "char": 8
+      },
+      "end": {
+        "line": 11,
+        "char": 15
+      }
+    },
+    "severity": "warning",
+    "message": "Potential nil panic detected. Observed nil flow from source to dereference point:",
+    "flow": [
+      {
+        "file": "simple/simple.go",
+        "range": {
+          "start": {
+            "line": 11,
+            "char": 8
+          },
+          "end": {
+            "line": 11,
+            "char": 8
+          }
+        },
+        "text": "unassigned variable `p` accessed field `Field`"
+      }
+    ]
+  }
+]

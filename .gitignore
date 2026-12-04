@@ -5,6 +5,7 @@ extension/out/
 *.vsix
 
 # Go / engine
+.cache/
 engine/bin/
 engine/nilawayd
 engine/nilawayd.exe
