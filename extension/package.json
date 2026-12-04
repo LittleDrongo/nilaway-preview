@@ -1,8 +1,8 @@
 {
-  "name": "nilaway-vscode",
+  "name": "nilaway-preview",
   "displayName": "NilAway Preview",
   "description": "NilAway diagnostics with nil-flow explanations, right in VS Code",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "publisher": "Drongo",
   "license": "MIT",
   "icon": "icon-256.png",

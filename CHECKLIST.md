@@ -73,5 +73,5 @@
 - [x] `repository`, `homepage`, `bugs` в манифесте
 - [x] VSIX не хранится в репозитории (`.gitignore`)
 - [x] publisher `Drongo` (существующий аккаунт)
-- [x] ID `Drongo.nilaway-vscode` (`nilaway-preview` занят в Marketplace)
+- [x] ID `Drongo.nilaway-preview`, версия 0.4.1
 - [ ] `npx vsce publish` (нужен PAT)
