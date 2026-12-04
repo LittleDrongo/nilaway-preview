@@ -5,7 +5,7 @@
   "version": "0.4.0",
   "publisher": "Drongo",
   "license": "MIT",
-  "icon": "icon.png",
+  "icon": "icon-256.png",
   "repository": {
     "type": "git",
     "url": "https://github.com/LittleDrongo/nilaway-preview"

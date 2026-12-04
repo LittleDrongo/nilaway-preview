@@ -4,5 +4,6 @@ test/**
 node_modules/**
 dist/test/**
 dist/**/*.map
+icon.png
 esbuild.mjs
 tsconfig.json
