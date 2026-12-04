@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { findGoMod } from "../src/modules";
+import { findGoMod, isInside } from "../src/modules";
 
 function withTree(run: (root: string) => void): void {
   const root = mkdtempSync(join(tmpdir(), "nilaway-mod-"));
@@ -37,4 +37,16 @@ test("findGoMod returns undefined outside a module", () => {
   withTree((root) => {
     assert.equal(findGoMod(root), undefined);
   });
+});
+
+test("isInside accepts paths under the root", () => {
+  const root = join(tmpdir(), "nilaway-mod-root");
+  assert.equal(isInside(root, join(root, "internal", "api", "handlers.go")), true);
+  assert.equal(isInside(root, root), true);
+});
+
+test("isInside rejects dependency paths and siblings", () => {
+  const root = join(tmpdir(), "nilaway-mod-root");
+  assert.equal(isInside(root, join(tmpdir(), "go", "pkg", "mod", "dep.go")), false);
+  assert.equal(isInside(root, join(root, "..", "other", "file.go")), false);
 });

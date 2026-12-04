@@ -75,3 +75,9 @@
 - [x] publisher `Drongo` (существующий аккаунт)
 - [x] ID `Drongo.nilaway-preview-plugin`, версия 0.4.1
 - [ ] `npx vsce publish` (нужен PAT)
+
+## По замечаниям
+
+- [x] находки в зависимостях (`go/pkg/mod`) не показываются: фильтр по корню модуля,
+      как `include-errors-in-files` в standalone-чекере (`skippedOutside` в мете)
+- [x] движок 0.1.1, расширение 0.4.2

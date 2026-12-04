@@ -4,7 +4,7 @@ package version
 import "runtime/debug"
 
 // Engine is the nilawayd version. Bump it when the protocol or the CLI changes.
-const Engine = "0.1.0"
+const Engine = "0.1.1"
 
 // Nilaway returns the version of go.uber.org/nilaway the binary was built with.
 func Nilaway() string {

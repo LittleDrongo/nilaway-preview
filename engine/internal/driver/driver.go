@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"path/filepath"
 	"runtime"
 	"sort"
 	"strings"
@@ -119,6 +120,10 @@ func Run(ctx context.Context, opt Options) (*Result, error) {
 		}
 		for _, d := range act.Diagnostics {
 			pd := convert.Diagnostic(act.Package, d)
+			if !inside(opt.Dir, pd.File) {
+				res.Meta.SkippedOutside++
+				continue
+			}
 			key := fmt.Sprintf("%s:%d:%d:%s", pd.File, pd.Range.Start.Line, pd.Range.Start.Char, pd.Raw)
 			if seen[key] {
 				continue
@@ -145,4 +150,19 @@ func setFlag(name, value string) {
 	if err := config.Analyzer.Flags.Set(name, value); err != nil {
 		log.Printf("nilawayd: set %s=%q: %v", name, value, err)
 	}
+}
+
+// inside reports whether file lives under root. NilAway can report a finding in a dependency
+// when the nil value comes from the analyzed module; the standalone checker hides those by
+// default (include-errors-in-files = working directory), and so do we.
+func inside(root, file string) bool {
+	abs, err := filepath.Abs(root)
+	if err != nil {
+		return true
+	}
+	rel, err := filepath.Rel(abs, file)
+	if err != nil {
+		return false
+	}
+	return rel == "." || (rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)))
 }

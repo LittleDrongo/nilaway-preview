@@ -18,7 +18,7 @@ import {
   runGoInstall,
 } from "./engineLocator";
 import { FlowNode, FlowProvider } from "./flow";
-import { findGoMod } from "./modules";
+import { findGoMod, isInside } from "./modules";
 import { PROTOCOL_VERSION, Diagnostic as EngineDiagnostic } from "./protocol";
 import { isNewer } from "./versions";
 import { SuppressProvider } from "./suppress";
@@ -305,7 +305,11 @@ async function analyzeModule(root: string, patterns: string[]): Promise<void> {
     }
 
     restartAttempts = 0;
-    const diagnostics = response.diagnostics ?? [];
+    const reported = response.diagnostics ?? [];
+    const diagnostics = reported.filter((diagnostic) => isInside(root, diagnostic.file));
+    if (diagnostics.length !== reported.length) {
+      log(`skipped ${reported.length - diagnostics.length} findings outside ${root}`);
+    }
     byFolder.set(root, diagnostics);
     republish();
 

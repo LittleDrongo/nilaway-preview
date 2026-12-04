@@ -100,3 +100,18 @@ func relPath(t *testing.T, root, name string) string {
 	}
 	return filepath.ToSlash(rel)
 }
+
+func TestInside(t *testing.T) {
+	root := t.TempDir()
+	nested := filepath.Join(root, "internal", "api", "handlers.go")
+	if !inside(root, nested) {
+		t.Errorf("inside(%q, %q) = false, want true", root, nested)
+	}
+	if !inside(root, root) {
+		t.Error("the root itself must be inside")
+	}
+	outside := filepath.Join(filepath.Dir(root), "pkg", "mod", "dep.go")
+	if inside(root, outside) {
+		t.Errorf("inside(%q, %q) = true, want false", root, outside)
+	}
+}

@@ -15,3 +15,9 @@ export function findGoMod(start: string): string | undefined {
     current = parent;
   }
 }
+
+/** isInside reports whether file lives under root. */
+export function isInside(root: string, file: string): boolean {
+  const relative = path.relative(path.resolve(root), path.resolve(file));
+  return relative.length === 0 || (!relative.startsWith("..") && !path.isAbsolute(relative));
+}

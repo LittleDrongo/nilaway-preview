@@ -2,7 +2,7 @@
   "name": "nilaway-preview-plugin",
   "displayName": "NilAway Flow",
   "description": "NilAway diagnostics with nil-flow explanations, right in VS Code",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "publisher": "Drongo",
   "license": "MIT",
   "icon": "icon-256.png",

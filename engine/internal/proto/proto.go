@@ -35,14 +35,17 @@ type Diagnostic struct {
 
 // Meta describes how a result was produced.
 type Meta struct {
-	Engine     string   `json:"engine"`
-	Nilaway    string   `json:"nilaway"`
-	Protocol   int      `json:"protocol"`
-	GoVersion  string   `json:"goVersion,omitempty"`
-	Module     string   `json:"module,omitempty"`
-	LoadMs     int64    `json:"loadMs"`
-	AnalyzeMs  int64    `json:"analyzeMs"`
-	LoadErrors []string `json:"loadErrors,omitempty"`
+	Engine    string `json:"engine"`
+	Nilaway   string `json:"nilaway"`
+	Protocol  int    `json:"protocol"`
+	GoVersion string `json:"goVersion,omitempty"`
+	Module    string `json:"module,omitempty"`
+	LoadMs    int64  `json:"loadMs"`
+	AnalyzeMs int64  `json:"analyzeMs"`
+	// SkippedOutside counts findings dropped because they point outside the analyzed root,
+	// mirroring the standalone checker's include-errors-in-files default.
+	SkippedOutside int      `json:"skippedOutside,omitempty"`
+	LoadErrors     []string `json:"loadErrors,omitempty"`
 }
 
 // Error is a protocol-level failure.
