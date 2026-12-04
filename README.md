@@ -1,31 +1,28 @@
 # NilAway Preview
 
-VS Code extension showing [NilAway](https://github.com/uber-go/nilaway) findings with nil-flow
-explanations.
+[NilAway](https://github.com/uber-go/nilaway) findings in VS Code: underlined dereference,
+nil flow, and a flow view.
 
-- `extension/` — TypeScript UI (diagnostics, flow view, suppression)
-- `engine/` — Go daemon `nilawayd` embedding a pinned NilAway version
+## Install
 
-## Status
+Marketplace: **NilAway Preview** (`littledrongo`). Or install a VSIX.
 
-M3–M5 implemented, not yet verified in a live VS Code. See [CHECKLIST.md](CHECKLIST.md).
+On first run the extension installs `nilawayd` and the `nilaway` CLI with `go install`.
 
-## Build and test
+## Layout
+
+- `extension/` — VS Code extension (TypeScript)
+- `engine/` — Go daemon embedding a pinned NilAway
+
+## Develop
 
 ```shell
-cd engine && go build ./cmd/nilawayd && go test ./...
-cd extension && npm install && npm run build && npm test
+cd engine && go test ./...
+cd extension && npm ci && npm run build && npm test
 ```
-
-Install the engine: `go install github.com/littledrongo/nilaway-preview/engine/cmd/nilawayd@latest`
-(the extension does this itself on first activation, together with the `nilaway` CLI).
 
 ## Docs
 
-- [PLAN.md](PLAN.md) — design and milestones
-- [CHECKLIST.md](CHECKLIST.md) — progress
-- [docs/manual-test.md](docs/manual-test.md) — VS Code checklist
+[PLAN.md](PLAN.md) · [CHECKLIST.md](CHECKLIST.md) · [docs/manual-test.md](docs/manual-test.md)
 
-## License
-
-Extension code is MIT. NilAway is Apache 2.0.
+MIT. NilAway is Apache 2.0.

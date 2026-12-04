@@ -65,3 +65,12 @@
 - [x] CI: движок (`go vet`, `go test`) и расширение (`npm ci`, build, test, VSIX)
 - [x] прогон CI зелёный (engine и extension, run 47389031604)
 - [ ] установка VSIX в VS Code
+
+## Публикация в Marketplace
+
+- [x] README для страницы расширения (компактный, английский)
+- [x] иконка `extension/icon.png` (256×256)
+- [x] `repository`, `homepage`, `bugs` в манифесте
+- [x] VSIX не хранится в репозитории (`.gitignore`)
+- [ ] создать publisher `littledrongo` на marketplace.visualstudio.com
+- [ ] `npx vsce publish` (нужен PAT)

@@ -1,26 +1,16 @@
 # NilAway Preview
 
-[NilAway](https://github.com/uber-go/nilaway) findings in VS Code: underlined dereference,
-nil flow as related information, and a "NilAway Flow" view. The extension starts `nilawayd`,
-a small Go daemon with a pinned NilAway version.
+NilAway finds potential nil panics; this extension shows them where they happen.
 
-## Setup
+- underlines the dereference and attaches the nil flow as related information
+- "NilAway Flow" view explains how the value reaches the crash
+- quick fix for `//nolint:nilaway`
+- runs on save, analyzes from the nearest `go.mod`
 
-On first activation the extension installs both binaries with `go install`: `nilawayd` (the
-engine) and the `nilaway` CLI, built from the same NilAway version. Later activations check
-for newer versions once a day and offer to update.
+## Install
 
-Requires Go on PATH; without it, install manually:
-
-```shell
-go install github.com/littledrongo/nilaway-preview/engine/cmd/nilawayd@latest
-go install go.uber.org/nilaway/cmd/nilaway@latest
-```
-
-## Modules
-
-The nearest `go.mod` decides the analysis root; folders without one are skipped. Workspace
-analysis also finds nested modules (up to 25, excluding `testdata`, `vendor`, `.git`).
+Requires Go on PATH. On first run the extension installs `nilawayd` and the `nilaway` CLI
+with `go install`; later runs check for updates once a day.
 
 ## Settings
 
@@ -30,11 +20,15 @@ analysis also finds nested modules (up to 25, excluding `testdata`, `vendor`, `.
 | `nilaway.runOnSave` | `true` | Analyze the saved file's package |
 | `nilaway.debounceMs` | `500` | Delay after save |
 | `nilaway.enginePath` | `""` | Path to `nilawayd` |
-| `nilaway.engineAutoInstall` | `always` | `go install` on first activation: `always`, `prompt`, `never` |
+| `nilaway.engineAutoInstall` | `always` | `always`, `prompt`, `never` |
 | `nilaway.includePkgs` | `[]` | Package prefixes; empty = module path |
 | `nilaway.severity` | `warning` | Severity of findings |
 
-## Suppression
+## Commands
 
-`//nolint:nilaway` works natively, including across packages. The quick fix inserts it above
-the offending statement.
+Analyze Workspace · Analyze Current File's Package · Explain Potential Nil Dereference ·
+Check for Updates · Install Engine · Restart Engine · Show Output
+
+## License
+
+MIT. NilAway is Apache 2.0.

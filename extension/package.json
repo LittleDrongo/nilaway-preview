@@ -2,12 +2,17 @@
   "name": "nilaway-preview",
   "displayName": "NilAway Preview",
   "description": "NilAway diagnostics with nil-flow explanations, right in VS Code",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "publisher": "littledrongo",
   "license": "MIT",
+  "icon": "icon.png",
   "repository": {
     "type": "git",
     "url": "https://github.com/LittleDrongo/nilaway-preview"
+  },
+  "homepage": "https://github.com/LittleDrongo/nilaway-preview#readme",
+  "bugs": {
+    "url": "https://github.com/LittleDrongo/nilaway-preview/issues"
   },
   "engines": { "vscode": "^1.90.0" },
   "categories": ["Linters"],
