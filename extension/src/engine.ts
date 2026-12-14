@@ -7,6 +7,8 @@ export interface EngineOptions {
   cwd: string;
   log: (line: string) => void;
   onExit?: (code: number | null) => void;
+  /** Soft memory limit for the Go runtime, in MiB. */
+  memoryLimitMb?: number;
 }
 
 interface Pending {
@@ -36,8 +38,13 @@ export class EngineClient {
       return;
     }
     this.stopping = false;
+    const env = { ...process.env };
+    if (this.options.memoryLimitMb) {
+      env.GOMEMLIMIT = `${this.options.memoryLimitMb}MiB`;
+    }
     const child = spawn(this.options.binaryPath, ["serve"], {
       cwd: this.options.cwd,
+      env,
       stdio: ["pipe", "pipe", "pipe"],
       windowsHide: true,
     });

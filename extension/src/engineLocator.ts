@@ -106,7 +106,8 @@ export async function hasGo(): Promise<boolean> {
 /** runGoInstall runs `go install <spec>` where spec is "package@version". */
 export async function runGoInstall(spec: string, log: (line: string) => void): Promise<void> {
   log(`go install ${spec}`);
-  const { stderr } = await execFileAsync("go", ["install", spec], { timeout: INSTALL_TIMEOUT_MS });
+  // -p 2 keeps the compiler's peak memory low while building NilAway and x/tools.
+  const { stderr } = await execFileAsync("go", ["install", "-p", "2", spec], { timeout: INSTALL_TIMEOUT_MS });
   if (stderr && stderr.trim().length > 0) {
     log(stderr.trim());
   }

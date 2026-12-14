@@ -1,3 +1,4 @@
+import * as os from "node:os";
 import * as path from "node:path";
 import * as vscode from "vscode";
 
@@ -18,6 +19,7 @@ import {
   runGoInstall,
 } from "./engineLocator";
 import { FlowNode, FlowProvider } from "./flow";
+import { engineMemoryLimitMb } from "./memory";
 import { findGoMod, isInside } from "./modules";
 import { PROTOCOL_VERSION, Diagnostic as EngineDiagnostic } from "./protocol";
 import { isNewer } from "./versions";
@@ -44,6 +46,8 @@ let debounceTimer: NodeJS.Timeout | undefined;
 let restartTimer: NodeJS.Timeout | undefined;
 let restartAttempts = 0;
 let installing: Promise<boolean> | undefined;
+let startingClient: Promise<EngineClient | undefined> | undefined;
+let lastRequest: { root: string; patterns: string[] } | undefined;
 
 /** Latest findings per workspace folder, so a restart can republish them. */
 const byFolder = new Map<string, EngineDiagnostic[]>();
@@ -90,8 +94,16 @@ export function activate(context: vscode.ExtensionContext): void {
   );
 
   log("NilAway Preview activated");
-  if (settings().enable && (vscode.workspace.workspaceFolders ?? []).length > 0) {
-    void analyzeWorkspace();
+  // Only the open package is analyzed on startup: a whole-workspace run here would compete
+  // with gopls and the first `go install` for memory.
+  if (settings().enable) {
+    const editor = vscode.window.activeTextEditor;
+    if (editor && editor.document.languageId === "go") {
+      const root = findGoMod(path.dirname(editor.document.uri.fsPath));
+      if (root) {
+        void analyzeModule(root, patternsFor(root, editor.document.uri.fsPath));
+      }
+    }
   }
 }
 
@@ -134,15 +146,23 @@ function totalFindings(): number {
   return total;
 }
 
-async function ensureClient(): Promise<EngineClient | undefined> {
+function ensureClient(): Promise<EngineClient | undefined> {
   if (client?.running) {
-    return client;
+    return Promise.resolve(client);
   }
+  if (!startingClient) {
+    startingClient = startClient().finally(() => {
+      startingClient = undefined;
+    });
+  }
+  return startingClient;
+}
 
+async function startClient(): Promise<EngineClient | undefined> {
   const binary = await findEngine(settings().enginePath, extensionContext.globalStorageUri.fsPath);
   if (!binary) {
     if (await ensureEngineInstalled()) {
-      return ensureClient();
+      return startClient();
     }
     return undefined;
   }
@@ -153,6 +173,7 @@ async function ensureClient(): Promise<EngineClient | undefined> {
     binaryPath: binary,
     cwd,
     log,
+    memoryLimitMb: engineMemoryLimitMb(os.totalmem()),
     onExit: (code) => onEngineExit(code),
   });
 
@@ -167,7 +188,6 @@ async function ensureClient(): Promise<EngineClient | undefined> {
       return undefined;
     }
     log(`engine ${version.meta.engine}, nilaway ${version.meta.nilaway}, ${version.meta.goVersion ?? "?"}`);
-    void ensureNilawayCli(version.meta.nilaway ?? "");
     void checkForUpdates(false);
   } catch (error) {
     engine.stop();
@@ -183,12 +203,14 @@ function onEngineExit(code: number | null): void {
   client = undefined;
   log(`engine exited with code ${code}`);
   setStatus("$(error) NilAway: engine stopped");
-  if (restartAttempts >= 3) {
+  if (restartAttempts >= 3 || !lastRequest) {
     return;
   }
   restartAttempts += 1;
   restartTimer = setTimeout(() => {
-    void analyzeWorkspace();
+    if (lastRequest) {
+      void analyzeModule(lastRequest.root, lastRequest.patterns);
+    }
   }, 1000 * restartAttempts);
 }
 
@@ -275,6 +297,7 @@ async function analyzeModule(root: string, patterns: string[]): Promise<void> {
   if (!config.enable) {
     return;
   }
+  lastRequest = { root, patterns };
   const engine = await ensureClient();
   if (!engine) {
     return;
@@ -305,6 +328,9 @@ async function analyzeModule(root: string, patterns: string[]): Promise<void> {
     }
 
     restartAttempts = 0;
+    // Installing the CLI also builds NilAway; do it after the first analysis so the two
+    // heavy builds never compete for memory.
+    void ensureNilawayCli(response.meta?.nilaway ?? "");
     const reported = response.diagnostics ?? [];
     const diagnostics = reported.filter((diagnostic) => isInside(root, diagnostic.file));
     if (diagnostics.length !== reported.length) {

@@ -2,7 +2,7 @@
   "name": "nilaway-preview-plugin",
   "displayName": "NilAway Flow",
   "description": "NilAway diagnostics with nil-flow explanations, right in VS Code",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "publisher": "Drongo",
   "license": "MIT",
   "icon": "icon-256.png",
@@ -87,7 +87,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --experimental-test-isolation=none dist/test/decoder.test.js dist/test/mapping.test.js dist/test/engineLocator.test.js dist/test/versions.test.js dist/test/modules.test.js",
+    "test": "node --test --experimental-test-isolation=none dist/test/decoder.test.js dist/test/mapping.test.js dist/test/engineLocator.test.js dist/test/versions.test.js dist/test/modules.test.js dist/test/memory.test.js",
     "package": "vsce package --no-dependencies"
   },
   "devDependencies": {
