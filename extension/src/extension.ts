@@ -401,8 +401,8 @@ async function restartEngine(reanalyze: boolean): Promise<void> {
   }
   client?.stop();
   client = undefined;
-  if (reanalyze) {
-    await analyzeWorkspace();
+  if (reanalyze && lastRequest) {
+    await analyzeModule(lastRequest.root, lastRequest.patterns);
   }
 }
 
