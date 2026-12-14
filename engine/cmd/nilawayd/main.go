@@ -19,6 +19,7 @@ import (
 )
 
 func main() {
+	lowerOomPriority()
 	if len(os.Args) < 2 {
 		usage()
 		os.Exit(2)
@@ -40,6 +41,15 @@ func main() {
 
 func usage() {
 	fmt.Fprintln(os.Stderr, "usage: nilawayd <analyze|serve|version> [flags]")
+}
+
+// lowerOomPriority makes the kernel prefer killing the engine over the editor or the desktop
+// when the machine runs out of memory. Best effort, Linux only.
+func lowerOomPriority() {
+	if runtime.GOOS != "linux" {
+		return
+	}
+	_ = os.WriteFile("/proc/self/oom_score_adj", []byte("500"), 0o644)
 }
 
 func cmdAnalyze(args []string) int {

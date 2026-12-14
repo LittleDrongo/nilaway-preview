@@ -55,12 +55,14 @@ func Run(ctx context.Context, opt Options) (*Result, error) {
 	if len(patterns) == 0 {
 		patterns = []string{"./..."}
 	}
+	convert.ResetSourceCache()
 
 	start := time.Now()
 	pkgs, err := packages.Load(&packages.Config{
 		Context: ctx,
 		Dir:     opt.Dir,
-		// NilAway needs facts, so the whole dependency graph has to be parsed.
+		// NilAway needs syntax of the whole dependency graph: its analyzers run on
+		// dependencies too, and LoadSyntax makes them panic on packages without files.
 		Mode:  packages.LoadAllSyntax,
 		Tests: false,
 	}, patterns...)

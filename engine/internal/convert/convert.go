@@ -30,16 +30,28 @@ func ResolvePath(name string) string {
 }
 
 var (
-	linesMu     sync.Mutex
-	linesByFile = map[string][]string{}
+	linesMu      sync.Mutex
+	linesByFile  = map[string][]string{}
+	maxCachedDoc = 512
 )
 
-// sourceLines returns the file split into lines, cached for the process lifetime.
+// ResetSourceCache drops cached file contents. The daemon calls it before every analysis so
+// it does not keep the sources of every project it has ever seen in memory.
+func ResetSourceCache() {
+	linesMu.Lock()
+	defer linesMu.Unlock()
+	linesByFile = map[string][]string{}
+}
+
+// sourceLines returns the file split into lines, cached for the current analysis run.
 func sourceLines(name string) []string {
 	linesMu.Lock()
 	defer linesMu.Unlock()
 	if lines, ok := linesByFile[name]; ok {
 		return lines
+	}
+	if len(linesByFile) >= maxCachedDoc {
+		linesByFile = map[string][]string{}
 	}
 	data, err := os.ReadFile(name)
 	if err != nil {
