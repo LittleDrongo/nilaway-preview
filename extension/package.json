@@ -2,7 +2,7 @@
   "name": "nilaway-preview-plugin",
   "displayName": "NilAway Flow",
   "description": "NilAway diagnostics with nil-flow explanations, right in VS Code",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "publisher": "Drongo",
   "license": "MIT",
   "icon": "icon-256.png",
@@ -21,9 +21,9 @@
   "main": "./dist/src/extension.js",
   "contributes": {
     "commands": [
-      { "command": "nilaway.analyzeWorkspace", "title": "NilAway: Analyze Workspace" },
+      { "command": "nilaway.analyzeWorkspace", "title": "NilAway: Analyze Workspace", "icon": "$(play)" },
       { "command": "nilaway.analyzeFile", "title": "NilAway: Analyze Current File's Package" },
-      { "command": "nilaway.explain", "title": "NilAway: Explain Potential Nil Dereference" },
+      { "command": "nilaway.explain", "title": "NilAway: Explain Potential Nil Dereference", "icon": "$(lightbulb)" },
       { "command": "nilaway.restartEngine", "title": "NilAway: Restart Engine" },
       { "command": "nilaway.installEngine", "title": "NilAway: Install Engine (go install)" },
       { "command": "nilaway.checkUpdates", "title": "NilAway: Check for Updates" },
@@ -34,6 +34,12 @@
         { "id": "nilaway.flow", "name": "NilAway Flow" }
       ]
     },
+    "viewsWelcome": [
+      {
+        "view": "nilaway.flow",
+        "contents": "No NilAway findings in the active file.\n\n[Analyze Workspace](command:nilaway.analyzeWorkspace)\n\n[Explain Potential Nil Dereference](command:nilaway.explain)"
+      }
+    ],
     "menus": {
       "view/title": [
         { "command": "nilaway.analyzeWorkspace", "when": "view == nilaway.flow", "group": "navigation" },
